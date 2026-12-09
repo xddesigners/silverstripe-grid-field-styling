@@ -48,22 +48,22 @@ class GridFieldExtension extends Extension
 
     public function coloredColumn($column)
     {
-        if( empty( $this->owner->colorColumns )) {
-            $this->owner->colorColumns = [];
-        }
-
         $config = $this->owner->getConfig();
         $columns = $config->getComponentByType(GridFieldDataColumns::class);
 
-        if( !isset($this->owner->colorColumns[$column] )) {
-            $this->owner->colorColumns[$column] = function ($value, $item) use ($column) {
+        // colorColumns is an overloaded (magic) property, so modifying an array element in place
+        // has no effect (PHP notice "indirect modification…"). Read into a local, modify, assign back.
+        $colorColumns = $this->owner->colorColumns ?: [];
+        if (!isset($colorColumns[$column])) {
+            $colorColumns[$column] = function ($value, $item) use ($column) {
                 $filter = new URLSegmentFilter();
                 $class = 'grid-field-cell--' . strtolower($column) . '-' . $filter->filter($value);
                 return "<span class='$class'>$value</span>";
             };
         }
+        $this->owner->colorColumns = $colorColumns;
 
-        $columns->setFieldFormatting($this->owner->colorColumns);
+        $columns->setFieldFormatting($colorColumns);
 
         return $this->owner;
     }
